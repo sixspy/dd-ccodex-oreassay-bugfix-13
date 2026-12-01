@@ -35,10 +35,10 @@ window.OASamples = {
     <p class="hint" v-if="loading">加载中…</p>
     <div class="table-wrap" v-else>
       <table class="data-table">
-        <thead><tr><th>code</th><th>lot_code</th><th>status</th><th>weight_kg</th><th>sealed_at</th></tr></thead>
+        <thead><tr><th>code</th><th>lot_code</th><th>status</th><th>weight_kg</th><th>sealed_at</th><th>复检跑次</th></tr></thead>
         <tbody>
           <tr v-for="row in filtered" :key="row.id" :class="rowClass(row)">
-            <td>{{ row.code }}</td><td>{{ row.lot_code }}</td><td>{{ row.status }}</td><td>{{ row.weight_kg }}</td><td>{{ row.sealed_at }}</td>
+            <td>{{ row.code }}</td><td>{{ row.lot_code }}</td><td>{{ row.status }}</td><td>{{ row.weight_kg }}</td><td>{{ row.sealed_at }}</td><td>{{ row.reassay_code || "—" }}</td>
           </tr>
         </tbody>
       </table>
@@ -49,6 +49,7 @@ window.OASamples = {
       <h3>业务提示</h3>
       <p>矿批取样后须先封样冻结，才能出具正式品位证并回写交割吨位。</p>
       <p>扣湿锁定后方可交割；交割回写后方可发运放行。</p>
+      <p>退样复检必同窗新建 ASY 跑次并挂账样品，禁复用旧跑次。</p>
     </section>
   </div>`
 };

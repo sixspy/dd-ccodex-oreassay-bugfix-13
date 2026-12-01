@@ -30,6 +30,12 @@ def list_benches(user=Depends(current_user)):
                 "SELECT COUNT(*) c FROM assay_runs WHERE bench_id=? AND status='running'", (r["id"],)
             ).fetchone()["c"]
             item["running_assays"] = busy
+            # 复检跑次单列：退样复检新建的 ASY-RE 在检数，便于化验台对账
+            item["reassay_running"] = conn.execute(
+                "SELECT COUNT(*) c FROM assay_runs WHERE bench_id=? AND status='running' "
+                "AND code LIKE 'ASY-RE-%'",
+                (r["id"],),
+            ).fetchone()["c"]
             out.append(item)
         return out
 

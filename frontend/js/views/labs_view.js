@@ -35,10 +35,10 @@ window.OALabs = {
     <p class="hint" v-if="loading">加载中…</p>
     <div class="table-wrap" v-else>
       <table class="data-table">
-        <thead><tr><th>code</th><th>name</th><th>location</th><th>instrument</th><th>status</th></tr></thead>
+        <thead><tr><th>code</th><th>name</th><th>location</th><th>instrument</th><th>status</th><th>在检</th><th>复检在检</th></tr></thead>
         <tbody>
           <tr v-for="row in filtered" :key="row.id" :class="rowClass(row)">
-            <td>{{ row.code }}</td><td>{{ row.name }}</td><td>{{ row.location }}</td><td>{{ row.instrument }}</td><td>{{ row.status }}</td>
+            <td>{{ row.code }}</td><td>{{ row.name }}</td><td>{{ row.location }}</td><td>{{ row.instrument }}</td><td>{{ row.status }}</td><td>{{ row.running_assays }}</td><td>{{ row.reassay_running }}</td>
           </tr>
         </tbody>
       </table>
@@ -49,6 +49,7 @@ window.OALabs = {
       <h3>业务提示</h3>
       <p>矿批取样后须先封样冻结，才能出具正式品位证并回写交割吨位。</p>
       <p>扣湿锁定后方可交割；交割回写后方可发运放行。</p>
+      <p>复检在检为退样复检同窗新建的 ASY-RE 跑次，与常规开炉分列对账。</p>
     </section>
   </div>`
 };

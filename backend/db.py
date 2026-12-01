@@ -134,8 +134,12 @@ CREATE TABLE IF NOT EXISTS reject_reasays(
   status TEXT NOT NULL,
   opened_at REAL NOT NULL,
   opened_by TEXT NOT NULL DEFAULT '',
-  note TEXT NOT NULL DEFAULT ''
+  note TEXT NOT NULL DEFAULT '',
+  reassay_assay_id INTEGER REFERENCES assay_runs(id)
 );
+-- 复检跑次修锁兜底：同一样品开放退样唯一，双抢并发由库层恰一胜
+CREATE UNIQUE INDEX IF NOT EXISTS ux_reject_open_sample
+  ON reject_reasays(sample_id) WHERE status='open';
 CREATE TABLE IF NOT EXISTS ship_releases(
   id INTEGER PRIMARY KEY,
   code TEXT UNIQUE NOT NULL,
@@ -412,9 +416,19 @@ def seed(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def _migrate(conn: sqlite3.Connection) -> None:
+    """既有库补列：复检跑次挂账列 reassay_assay_id（复检复用跑次埋雷修复）。"""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(reject_reasays)").fetchall()}
+    if "reassay_assay_id" not in cols:
+        conn.execute(
+            "ALTER TABLE reject_reasays ADD COLUMN reassay_assay_id INTEGER REFERENCES assay_runs(id)"
+        )
+
+
 def init_db() -> None:
     with connect() as conn:
         conn.executescript(SCHEMA)
+        _migrate(conn)
         seed(conn)
 
 

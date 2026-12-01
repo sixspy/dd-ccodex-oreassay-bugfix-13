@@ -18,6 +18,8 @@ window.OARejects = {
       finally { this.loading = false; }
     },
     rowClass(row) {
+      // 开放退样缺复检跑次＝账实漂移，单列红档不得假绿
+      if (row.status === "open" && !row.reassay_code) return "row-bad";
       const s = row.status;
       if (s === "sealed" || s === "locked" || s === "posted" || s === "released") return "row-ok";
       if (s === "draft" || s === "open" || s === "running") return "row-warn";
@@ -35,10 +37,10 @@ window.OARejects = {
     <p class="hint" v-if="loading">加载中…</p>
     <div class="table-wrap" v-else>
       <table class="data-table">
-        <thead><tr><th>code</th><th>sample_code</th><th>reason</th><th>status</th></tr></thead>
+        <thead><tr><th>code</th><th>sample_code</th><th>reason</th><th>status</th><th>复检跑次</th><th>跑次状态</th></tr></thead>
         <tbody>
           <tr v-for="row in filtered" :key="row.id" :class="rowClass(row)">
-            <td>{{ row.code }}</td><td>{{ row.sample_code }}</td><td>{{ row.reason }}</td><td>{{ row.status }}</td>
+            <td>{{ row.code }}</td><td>{{ row.sample_code }}</td><td>{{ row.reason }}</td><td>{{ row.status }}</td><td>{{ row.reassay_code || "缺跑次" }}</td><td>{{ row.reassay_status || "—" }}</td>
           </tr>
         </tbody>
       </table>
@@ -49,6 +51,7 @@ window.OARejects = {
       <h3>业务提示</h3>
       <p>矿批取样后须先封样冻结，才能出具正式品位证并回写交割吨位。</p>
       <p>扣湿锁定后方可交割；交割回写后方可发运放行。</p>
+      <p>复检必新建 ASY 跑次，并同窗作废原正式证与已挂吨账；缺跑次的开放退样即账实漂移。</p>
     </section>
   </div>`
 };

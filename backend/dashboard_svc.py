@@ -29,6 +29,11 @@ def dashboard(user=Depends(current_user)):
         settle_posted = c("SELECT COUNT(*) FROM settle_tonnes WHERE status='posted'")
         ship_released = c("SELECT COUNT(*) FROM ship_releases WHERE status='released'")
         pending_assay = c("SELECT COUNT(*) FROM assay_runs WHERE status='running'")
+        # 复检对账位：开放退样缺复检跑次须单列（账实漂移），不得混入总数装假绿
+        rejects_missing = c(
+            "SELECT COUNT(*) FROM reject_reasays WHERE status='open' AND reassay_assay_id IS NULL"
+        )
+        reassay_runs = c("SELECT COUNT(*) FROM assay_runs WHERE code LIKE 'ASY-RE-%'")
         return {
             "product": PRODUCT_META["name"],
             "domain": PRODUCT_META["domain"],
@@ -46,5 +51,7 @@ def dashboard(user=Depends(current_user)):
             "ship_released": ship_released,
             "assay_running": pending_assay,
             "open_rejects": c("SELECT COUNT(*) FROM reject_reasays WHERE status='open'"),
+            "rejects_missing_assay_run": rejects_missing,
+            "reassay_runs": reassay_runs,
             "lab_benches": c("SELECT COUNT(*) FROM lab_benches"),
         }

@@ -17,6 +17,9 @@ window.OAAssays = {
       catch (e) { this.err = e.message; }
       finally { this.loading = false; }
     },
+    runKind(row) {
+      return row.code && row.code.indexOf("ASY-RE-") === 0 ? "复检" : "常规";
+    },
     rowClass(row) {
       const s = row.status;
       if (s === "sealed" || s === "locked" || s === "posted" || s === "released") return "row-ok";
@@ -35,10 +38,10 @@ window.OAAssays = {
     <p class="hint" v-if="loading">加载中…</p>
     <div class="table-wrap" v-else>
       <table class="data-table">
-        <thead><tr><th>code</th><th>sample_code</th><th>status</th><th>cu_pct</th><th>fe_pct</th></tr></thead>
+        <thead><tr><th>code</th><th>类型</th><th>sample_code</th><th>status</th><th>cu_pct</th><th>fe_pct</th></tr></thead>
         <tbody>
           <tr v-for="row in filtered" :key="row.id" :class="rowClass(row)">
-            <td>{{ row.code }}</td><td>{{ row.sample_code }}</td><td>{{ row.status }}</td><td>{{ row.cu_pct }}</td><td>{{ row.fe_pct }}</td>
+            <td>{{ row.code }}</td><td>{{ runKind(row) }}</td><td>{{ row.sample_code }}</td><td>{{ row.status }}</td><td>{{ row.cu_pct }}</td><td>{{ row.fe_pct }}</td>
           </tr>
         </tbody>
       </table>
@@ -49,6 +52,7 @@ window.OAAssays = {
       <h3>业务提示</h3>
       <p>矿批取样后须先封样冻结，才能出具正式品位证并回写交割吨位。</p>
       <p>扣湿锁定后方可交割；交割回写后方可发运放行。</p>
+      <p>复检跑次由退样复检同窗新建；化验口禁偷绑旧跑次、禁伪造 ASY-RE 编号。</p>
     </section>
   </div>`
 };

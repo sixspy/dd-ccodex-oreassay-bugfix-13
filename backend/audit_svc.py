@@ -24,3 +24,15 @@ def list_audit(
         q += " ORDER BY id DESC LIMIT ?"
         args.append(limit)
         return rows_to_list(conn.execute(q, args).fetchall())
+
+
+@router.get("/contentions")
+def list_contentions(user=Depends(current_user), limit: int = Query(200, le=500)):
+    """争用痕单列：复检跑次修锁等写路径的败方 contend 痕，独立钩稽。"""
+    with connect() as conn:
+        return rows_to_list(
+            conn.execute(
+                "SELECT * FROM lock_events WHERE action='contend' ORDER BY id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        )

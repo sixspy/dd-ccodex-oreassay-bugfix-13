@@ -44,6 +44,8 @@ window.OADashboard = {
         "发运放行": d.ship_released,
         "在检批次": d.assay_running,
         "开放退样": d.open_rejects,
+        "复检跑次": d.reassay_runs,
+        "复检缺跑次": d.rejects_missing_assay_run,
         "化验台": d.lab_benches,
       };
     },

@@ -1,6 +1,7 @@
 """化验批次。"""
 from __future__ import annotations
 
+import sqlite3
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -10,6 +11,9 @@ from auth import current_user, require_roles
 from db import audit, connect, row_to_dict, rows_to_list, record_change
 
 router = APIRouter(prefix="/api/assays", tags=["assays"])
+
+# 复检跑次编号前缀：只准由退样复检同窗新建，化验口禁伪造、禁偷绑旧跑次。
+REASSAY_PREFIX = "ASY-RE-"
 
 
 class AssayBody(BaseModel):
@@ -25,6 +29,28 @@ class AssayResultBody(BaseModel):
     au_gpt: float | None = None
     s_pct: float | None = None
     note: str = ""
+
+
+def create_assay_run(
+    conn: sqlite3.Connection,
+    *,
+    code: str,
+    sample_id: int,
+    bench_id: int | None,
+    operator: str,
+    note: str = "",
+) -> int:
+    """新建化验跑次（ASY）唯一入口：常规开炉与退样复检同走本口，禁复用旧跑次。"""
+    if conn.execute("SELECT id FROM assay_runs WHERE code=?", (code,)).fetchone():
+        raise HTTPException(409, "化验编号重复")
+    cur = conn.execute(
+        "INSERT INTO assay_runs(code,sample_id,bench_id,status,started_at,operator,note) "
+        "VALUES(?,?,?,?,?,?,?)",
+        (code, sample_id, bench_id, "running", time.time(), operator, note),
+    )
+    aid = cur.lastrowid
+    record_change(conn, "assay_runs", aid, "status", "", "running", operator)
+    return aid
 
 
 @router.get("")
@@ -61,17 +87,20 @@ def start_assay(body: AssayBody, user=Depends(require_roles("assayer", "admin"))
         bench = conn.execute("SELECT * FROM lab_benches WHERE id=?", (body.bench_id,)).fetchone()
         if not bench:
             raise HTTPException(404, "化验台不存在")
-        # BUGFIX-13 埋雷旁路：退样复检可不经本口建新 ASY
-        if conn.execute("SELECT id FROM assay_runs WHERE code=?", (body.code,)).fetchone():
-            raise HTTPException(409, "化验编号重复")
-        cur = conn.execute(
-            "INSERT INTO assay_runs(code,sample_id,bench_id,status,started_at,operator,note) "
-            "VALUES(?,?,?,?,?,?,?)",
-            (body.code, body.sample_id, body.bench_id, "running", time.time(), user["username"], body.note),
+        # 复检跑次只准退样复检同窗新建：已退样品禁在化验口偷绑，ASY-RE 编号禁伪造
+        if sample["status"] == "rejected":
+            raise HTTPException(409, "已退样品复检跑次须由退样复检同窗新建，禁化验口偷绑")
+        if body.code.startswith(REASSAY_PREFIX):
+            raise HTTPException(409, "ASY-RE 复检编号只准由退样复检新建，禁伪造")
+        aid = create_assay_run(
+            conn,
+            code=body.code,
+            sample_id=body.sample_id,
+            bench_id=body.bench_id,
+            operator=user["username"],
+            note=body.note,
         )
-        aid = cur.lastrowid
         audit(conn, user["username"], "assay.start", body.code, bench["name"])
-        record_change(conn, "assay_runs", aid, "status", "", "running", user["username"])
         conn.commit()
         return get_assay(aid, user)
 

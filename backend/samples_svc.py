@@ -29,7 +29,10 @@ def list_samples(
 ):
     with connect() as conn:
         q = (
-            "SELECT s.*, l.code lot_code FROM sample_seals s "
+            "SELECT s.*, l.code lot_code, "
+            "(SELECT a.code FROM assay_runs a WHERE a.sample_id=s.id AND a.code LIKE 'ASY-RE-%' "
+            "ORDER BY a.id DESC LIMIT 1) reassay_code "
+            "FROM sample_seals s "
             "JOIN ore_lots l ON l.id=s.lot_id WHERE 1=1"
         )
         args: list = []
@@ -53,7 +56,22 @@ def get_sample(sample_id: int, user=Depends(current_user)):
         ).fetchone()
         if not row:
             raise HTTPException(404, "矿样不存在")
-        return row_to_dict(row)
+        item = row_to_dict(row)
+        # 账实联查：最近退样与其复检跑次挂账情况随样品可查
+        item["latest_reject"] = row_to_dict(
+            conn.execute(
+                "SELECT * FROM reject_reasays WHERE sample_id=? ORDER BY id DESC LIMIT 1",
+                (sample_id,),
+            ).fetchone()
+        )
+        item["reassay_run"] = row_to_dict(
+            conn.execute(
+                "SELECT * FROM assay_runs WHERE sample_id=? AND code LIKE 'ASY-RE-%' "
+                "ORDER BY id DESC LIMIT 1",
+                (sample_id,),
+            ).fetchone()
+        )
+        return item
 
 
 @router.post("")
